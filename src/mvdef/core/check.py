@@ -77,10 +77,13 @@ class Checker(FailableMixIn, checker.Checker):
         self.alldefs.append(node)
 
     def FUNCTIONDEF(self, node: AST) -> None:
-        """Subclass override"""
+        """Record both sync and async functions after Pyflakes checks them."""
         super().FUNCTIONDEF(node=node)
         self.funcdefs.append(node)
         self.alldefs.append(node)
+
+    # Pyflakes binds this alias to its own FUNCTIONDEF, bypassing our override.
+    ASYNCFUNCTIONDEF = FUNCTIONDEF
 
     def addBinding(self, node: AST, value) -> None:
         super().addBinding(node=node, value=value)
