@@ -243,21 +243,14 @@ class Agenda:
         wildcard_present = "*" in [d.name for d in self.targeted.doc]  # TODO tidy this
         if wildcard_present:
             assert len(self.targeted.doc) == 1, "Wildcard must be used alone"
-            manifest_names = all_target_def_names
             wc_agendum = self.targeted.doc.pop()
             self.outtake(["*"])
-            self.document(matchers=manifest_names, src=wc_agendum.file)
+            self.document(matchers=all_target_def_names, src=wc_agendum.file)
         else:
             raise NotImplementedError("Only wildcard implemented for now")
-        docket = [
-            Documented(name=node.name, rng=self.def_rng(node.name), depth=node.depth)
-            for agendum in self.unique_docs
-            for node in [self.get_def_node(target_name=agendum.name)]
-        ]
-        docket.sort(key=lambda d: d.rng)
-        # manifest_target_defs = [d for d in all_target_defs if d.name in manifest_names]
-        sorted_docket_deps = docket == sorted(docket, key=lambda d: d.rng)
-        assert sorted_docket_deps, f"Unsorted deps {docket}"
+        # The agenda already contains only top-level names in source order.
+        # Looking them up again across all scopes can match a method of the same name.
+        manifest_names = [doc.name for doc in self.unique_docs]
         if as_list:
             manif = "\n".join(manifest_names)
         elif dry_run:

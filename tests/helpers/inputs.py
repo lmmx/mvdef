@@ -5,6 +5,13 @@ __all__ = ["FuncAndClsDefs"]
 
 class FuncAndClsDefs(Enum):
     fooA = "x = 1\n\ndef foo():\n    print(1)\n\nclass A:\n    pass\n\ny = 2\n"
+    mixed_async = (
+        "def foo():\n    pass\n\n"
+        "async def fetch():\n    pass\n\n"
+        "class A:\n"
+        "    async def fetch(self):\n        pass\n\n"
+        "    async def close(self):\n        pass\n"
+    )
     bar = "def bar():\n    print(2)\n\na = 1\n"
     baz = "import json\n\n\ndef baz():\n    print(2)\n\n\nx = 1\n"
     log = (

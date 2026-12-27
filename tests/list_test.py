@@ -18,6 +18,7 @@ __all__ = ["test_ls_list"]
     "src,all_names_in_order,def_ls,cls_ls",
     [
         ("fooA", ["foo", "A"], ["foo"], ["A"]),
+        ("mixed_async", ["foo", "fetch", "A"], ["foo", "fetch"], ["A"]),
         ("bar", None, None, []),
         ("baz", None, None, []),
         ("log", ["err", "warn"], None, []),
