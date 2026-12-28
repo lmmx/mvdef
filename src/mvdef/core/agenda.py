@@ -237,25 +237,25 @@ class Agenda:
         """
         Manifest of definitions from applying the `targeted` agenda to the target file.
         """
-        def_depth = 1
-        all_target_defs = self.ref.target_defs
-        all_target_def_names = [d.name for d in all_target_defs if d.depth == def_depth]
         wildcard_present = "*" in [d.name for d in self.targeted.doc]  # TODO tidy this
         if wildcard_present:
             assert len(self.targeted.doc) == 1, "Wildcard must be used alone"
-            manifest_names = all_target_def_names
+            # Overload signatures and their implementation share one public name.
+            definitions = {}
+            for node in self.ref.target_defs:
+                if node.depth == 1:
+                    definitions.setdefault(node.name, node)
+            manifest_names = list(definitions)
             wc_agendum = self.targeted.doc.pop()
             self.outtake(["*"])
             self.document(matchers=manifest_names, src=wc_agendum.file)
         else:
             raise NotImplementedError("Only wildcard implemented for now")
         docket = [
-            Documented(name=node.name, rng=self.def_rng(node.name), depth=node.depth)
-            for agendum in self.unique_docs
-            for node in [self.get_def_node(target_name=agendum.name)]
+            Documented(name=node.name, rng=self._node_rng(node), depth=node.depth)
+            for node in definitions.values()
         ]
         docket.sort(key=lambda d: d.rng)
-        # manifest_target_defs = [d for d in all_target_defs if d.name in manifest_names]
         sorted_docket_deps = docket == sorted(docket, key=lambda d: d.rng)
         assert sorted_docket_deps, f"Unsorted deps {docket}"
         if as_list:
@@ -294,7 +294,11 @@ class Agenda:
         """
         Get the line range of a definition with the target name.
         """
-        node = self.get_def_node(target_name=target_name)
+        return self._node_rng(self.get_def_node(target_name=target_name))
+
+    @staticmethod
+    def _node_rng(node: AST) -> tuple[int, int]:
+        """Include decorators in the source range of a known definition."""
         decos = node.decorator_list
         # Use the lineno of the first decorator, or of the node if it's undecorated
         start_lineno = (decos[0] if decos else node).lineno

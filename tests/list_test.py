@@ -76,3 +76,22 @@ def test_ls_list(
         expected_all = all_together
         check = manif == expected_all
         assert check
+
+
+def test_ls_overloads(tmp_path):
+    """List each overloaded name once, in source order, in both output formats."""
+    src = tmp_path / "overloads.py"
+    src.write_text(
+        "from typing import overload\n"
+        "def first(): ...\n"
+        "@overload\n"
+        "def convert(x: int) -> str: ...\n"
+        "@overload\n"
+        "def convert(x: str) -> int: ...\n"
+        "def convert(x): ...\n"
+        "class Last:\n"
+        "    def convert(self): ...\n"
+    )
+
+    assert "first\nconvert\nLast" == get_manif(src, match=["*"], list=True)
+    assert '__all__ = ["first", "convert", "Last"]' == get_manif(src, match=["*"])
