@@ -90,7 +90,7 @@ def test_ls_overloads(tmp_path):
         "def convert(x: str) -> int: ...\n"
         "def convert(x): ...\n"
         "class Last:\n"
-        "    def convert(self): ...\n"
+        "    def convert(self): ...\n",
     )
 
     assert "first\nconvert\nLast" == get_manif(src, match=["*"], list=True)
