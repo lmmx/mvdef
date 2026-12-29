@@ -11,6 +11,7 @@ from .helpers.io import Write
 __all__ = [
     "test_parse_file_deleted",
     "test_parse_file_error",
+    "test_parse_file_skip_existence_check",
     "test_parse_successfully",
     "test_parse_syntax_error",
     "test_parse_type_error",
@@ -138,23 +139,25 @@ def test_parse_file_error(
 
 
 @mark.parametrize("escalate", [True, False])
-@mark.parametrize("stored_error", ["REJECT_0_EQ_1"], indirect=["stored_error"])
 @mark.parametrize("src,dst", [("fooA", "bar")], indirect=True)
-def test_parse_file_deleted(capsys, tmp_path, escalate, stored_error, src, dst):
-    """
-    Test that an error is thrown as expected if the file was deleted, and that it
-    produces an error message indicating this.
-    """
+def test_parse_file_deleted(capsys, tmp_path, escalate, src, dst):
+    """Report a deleted file and return None unless escalation was requested."""
     written = Write.from_enums(src, dst, path=tmp_path)
-    input_paths = written.file_paths
-    for p in input_paths:
-        p.unlink()
-    for p in input_paths:
-        with raises(FileNotFoundError):
-            parse_file(p, escalate=escalate)
-        # TODO: fix #48
-        # parsed = parse_file(p, escalate=escalate)
-        # assert parsed is None
-        # captured = capsys.readouterr()
-        # stderr_cut = captured.err.split(":", 1)[1]
-        # assert stderr_cut == ""  # stored_error
+    for path in written.file_paths:
+        path.unlink()
+        if escalate:
+            with raises(FileNotFoundError) as error:
+                parse_file(path, escalate=True)
+
+            assert str(path) == error.value.filename
+        else:
+            parsed = parse_file(path, escalate=False)
+
+            assert parsed is None
+            assert capsys.readouterr().err.startswith(f"{path}: ")
+
+
+def test_parse_file_skip_existence_check(tmp_path):
+    """Opting out of existence checks preserves the underlying read error."""
+    with raises(FileNotFoundError):
+        parse_file(tmp_path / "missing.py", ensure_exists=False)

@@ -3,7 +3,6 @@ from pathlib import Path
 
 from pyflakes import reporter
 
-from ..error_handling.exceptions import SrcNotFound
 from .check import Checker
 
 __all__ = ["parse", "parse_file", "reparse"]
@@ -51,10 +50,19 @@ def parse_file(
     ensure_exists=True,
     **kwargs,
 ) -> Checker | None:
-    if ensure_exists:
-        if not file.exists() and file.is_file():
-            raise SrcNotFound(f"{file} is not an existing file")
-    return parse(file.read_text(), file=file, verbose=verbose, **kwargs)
+    """Parse a file, reporting a missing path and returning None by default.
+
+    Raise the original FileNotFoundError when escalating or when the caller
+    opts out of missing-file handling with ensure_exists=False.
+    """
+    try:
+        codestring = file.read_text()
+    except FileNotFoundError as exc:
+        if not ensure_exists or kwargs.get("escalate", False):
+            raise
+        reporter._makeDefaultReporter().unexpectedError(str(file), exc.strerror)
+        return None
+    return parse(codestring, file=file, verbose=verbose, **kwargs)
 
 
 def reparse(check: Checker, input_text: str) -> Checker:
