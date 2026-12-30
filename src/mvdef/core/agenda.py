@@ -72,6 +72,8 @@ class ArrivingImport(MovingImport):
         return self.bound.source
 
     def unparse(self) -> str:
+        if len(self.source.names) > 1:
+            return self.bound.source_statement
         return unparse(self.source)
 
 
@@ -391,7 +393,7 @@ class Agenda:
         # spacing.gap, spacing.first_import_lineno, spacing.future_offset
         start = first - 1 + spacing.future_offset if first else 0
         pre, suf = spacing.split_text(text, at=start)
-        unparsed_imports = [imp.unparse() for imp in imports]
+        unparsed_imports = list(dict.fromkeys(imp.unparse() for imp in imports))
         pre_filtered = list(filter(None, pre))
         sewn = "\n".join(pre_filtered + unparsed_imports + [""] * spacing.gap) + suf
         return sewn
@@ -589,7 +591,9 @@ class Agenda:
                 sourced_uses = [
                     SourcedUse(
                         name=imp_name,
-                        imports=[imp for imp in self.ref.imports],  # (BUG) not filtered
+                        imports=[
+                            imp for imp in self.ref.imports if imp.name == imp_name
+                        ],
                         target=mv_target_in_src,
                     )
                     for imp_name, tree_group in all_src_imp_name_trees.items()
